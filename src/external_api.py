@@ -1,9 +1,14 @@
 import os
 from typing import Any, Dict
+from dotenv import load_dotenv
 
 import requests
 
-API_URL = "https://api.apilayer.com/exchangerates_data/latest"
+load_dotenv()
+
+
+API_URL = "https://api.apilayer.com/exchangerates_data/convert?to=USD&from=RUB&amount=100"
+API_URL = "https://api.apilayer.com/exchangerates_data/convert?to=EUR&from=RUB&amount=100"
 
 
 def get_transaction_amount_in_rub(transaction: Dict[str, Any]) -> float:
