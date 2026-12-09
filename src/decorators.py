@@ -1,8 +1,8 @@
 from functools import wraps
-from typing import Callable, Any, Optional
+from typing import Any, Callable, Optional
 
 
-def log(filename: Optional [str] = None) -> Callable[[Callable],Callable]:
+def log(filename: Optional[str] = None) -> Callable[[Callable], Callable]:
     def decorator(func: Callable) -> Callable:
         @wraps(func)
         def wrapper(*args: Any, **kwargs: Any) -> Any:
