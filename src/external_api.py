@@ -6,6 +6,8 @@ import requests
 
 load_dotenv('.env')
 
+API_KEY = os.getenv('API_KEY')
+
 
 API_URL = "https://api.apilayer.com/exchangerates_data/convert?to=USD&from=RUB&amount=100"
 API_URL = "https://api.apilayer.com/exchangerates_data/convert?to=EUR&from=RUB&amount=100"
@@ -26,7 +28,7 @@ def get_transaction_amount_in_rub(transaction: Dict[str, Any]) -> float:
     if currency not in ("USD", "EUR"):
         return 0.0
 
-    api_key = os.getenv("EXCHANGE_RATE_API_KEY")
+    api_key = os.getenv("API_KEY")
     if not api_key:
         return 0.0
 
