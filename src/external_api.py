@@ -4,7 +4,7 @@ from dotenv import load_dotenv
 
 import requests
 
-load_dotenv()
+load_dotenv('.env')
 
 
 API_URL = "https://api.apilayer.com/exchangerates_data/convert?to=USD&from=RUB&amount=100"
