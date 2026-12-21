@@ -25,3 +25,6 @@ dist/
 
 # Контрольные точки Jupyter Notebook
 .ipynb_checkpoints
+
+# Логи
+logs/
