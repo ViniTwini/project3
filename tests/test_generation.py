@@ -1,5 +1,6 @@
 import pytest
-from src.generation import filter_by_currency, transaction_descriptions, card_number_generator
+
+from src.generation import card_number_generator, filter_by_currency, transaction_descriptions
 
 SAMPLE = [
     {
