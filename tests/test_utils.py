@@ -1,25 +1,28 @@
 import json
+from unittest import mock
 
 from src.utils import get_transactions
 
 
-def test_read_valid_file(tmp_path):
-    file = tmp_path / "operations.json"
-    file.write_text(json.dumps([{"id": 1, "amount": 100}]), encoding="utf-8")
-    assert get_transactions(str(file)) == [{"id": 1, "amount": 100}]
+def test_read_valid_file() -> None:
+    """Валидный JSON со списком возвращает список словарей."""
+    data = '[{"amount": 100, "id": 1}]'
+    with mock.patch("builtins.open", mock.mock_open(read_data=data)):
+        assert get_transactions("fake.json") == [{"amount": 100, "id": 1}]
 
 
-def test_file_not_found():
-    assert get_transactions("no_such_dir/no_file.json") == []
+def test_not_a_list() -> None:
+    """Если в файле не список — возвращается пустой список."""
+    with mock.patch("builtins.open", mock.mock_open(read_data='{"id": 1}')):
+        assert get_transactions("fake.json") == []
 
 
-def test_empty_file(tmp_path):
-    file = tmp_path / "empty.json"
-    file.write_text("", encoding="utf-8")
-    assert get_transactions(str(file)) == []
+def test_file_not_found() -> None:
+    """Отсутствующий файл не роняет функцию — вернётся []."""
+    assert get_transactions("missing.json") == []
 
 
-def test_not_a_list(tmp_path):
-    file = tmp_path / "dict.json"
-    file.write_text(json.dumps({"id": 1}), encoding="utf-8")
-    assert get_transactions(str(file)) == []
+def test_broken_json() -> None:
+    """Невалидный JSON не роняет функцию — вернётся []."""
+    with mock.patch("builtins.open", mock.mock_open(read_data="{не json")):
+        assert get_transactions("fake.json") == []

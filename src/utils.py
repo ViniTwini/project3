@@ -2,6 +2,11 @@ import json
 import logging
 from typing import Any
 
+logger = logging.getLogger("utils")
+if not logger.handlers:
+    handler = logging.StreamHandler()
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
 
 def get_transactions(filepath: str) -> list[dict[str, Any]]:
     """
@@ -12,10 +17,10 @@ def get_transactions(filepath: str) -> list[dict[str, Any]]:
         with open(filepath, encoding="utf-8") as json_file:
             data = json.load(json_file)
     except (FileNotFoundError, json.JSONDecodeError) as ex:
-        logger.error(f'Ошибка при чтении файла {path}: {ex}')
+        logger.error(f'Ошибка при чтении файла {filepath}: {ex}')
         return []
-    if isinstance(data, list):
-        logger.error(f'Данные в файле {path} не являются списком транзакций')
+    if not isinstance(data, list):
+        logger.error(f'Данные в файле {filepath} не являются списком транзакций')
         return []
-    logger.info(f'Файл {path} успешно открыт и обработан')
+    logger.info(f'Файл {filepath} успешно открыт и обработан')
     return data
