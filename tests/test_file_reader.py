@@ -1,10 +1,12 @@
-import csv
+from pathlib import Path
 from typing import Any
 from unittest import mock
 
 import pandas as pd
 
 from src.file_reader import get_transactions_from_csv, get_transactions_from_excel
+
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 
 def test_get_transactions_from_csv_with_patch(tmp_path: Any) -> None:
@@ -42,7 +44,7 @@ def test_get_transactions_from_excel_file_not_found() -> None:
 
 def test_real_csv() -> None:
     """Интеграционный тест чтения реального CSV-файла."""
-    result = get_transactions_from_csv("data/transactions.csv")
+    result = get_transactions_from_csv(str(DATA_DIR / "transactions.csv"))
     assert isinstance(result, list)
     assert len(result) > 0
     assert isinstance(result[0], dict)

@@ -1,57 +1,70 @@
-from unittest.mock import MagicMock, patch
-
-import requests
+import os
+from unittest import mock
 
 from src.external_api import get_transaction_amount_in_rub
 
 
-def make_transaction(currency: str, amount: str = "100") -> dict:
+def _transaction(amount: str, currency: str) -> dict:
+    """Формирует транзакцию в структуре API курса."""
     return {
         "operationAmount": {
             "amount": amount,
-            "currency": {"name": "Test", "code": currency},
+            "currency": {"name": currency, "code": currency},
         }
     }
 
 
-def make_response(payload: dict) -> MagicMock:
-    mock = MagicMock()
-    mock.status_code = 200
-    mock.json.return_value = payload
-    return mock
+@mock.patch.dict(os.environ, {"API_KEY": "test_key"})
+@mock.patch("src.external_api.requests.get")
+def test_convert_usd(mock_get: mock.Mock) -> None:
+    """USD конвертируется по замоканному курсу, без реального запроса."""
+    response = mock.Mock()
+    response.json.return_value = {"rates": {"RUB": 90.0}}
+    mock_get.return_value = response
 
-
-@patch("src.external_api.requests.get")
-def test_convert_usd(mock_get):
-    mock_get.return_value = make_response({"rates": {"RUB": 90.0}})
-    assert get_transaction_amount_in_rub(make_transaction("USD")) == 9000.0
+    assert get_transaction_amount_in_rub(_transaction("100", "USD")) == 9000.0
     mock_get.assert_called_once()
 
 
-@patch("src.external_api.requests.get")
-def test_convert_eur(mock_get):
-    mock_get.return_value = make_response({"rates": {"RUB": 100.0}})
-    assert get_transaction_amount_in_rub(make_transaction("EUR")) == 10000.0
+@mock.patch.dict(os.environ, {"API_KEY": "test_key"})
+@mock.patch("src.external_api.requests.get")
+def test_convert_eur(mock_get: mock.Mock) -> None:
+    """EUR конвертируется по замоканному курсу, без реального запроса."""
+    response = mock.Mock()
+    response.json.return_value = {"rates": {"RUB": 100.0}}
+    mock_get.return_value = response
+
+    assert get_transaction_amount_in_rub(_transaction("100", "EUR")) == 10000.0
+    mock_get.assert_called_once()
 
 
-def test_rub_no_api_call():
-    assert get_transaction_amount_in_rub(make_transaction("RUB", "31957.58")) == 31957.58
+def test_convert_rub() -> None:
+    """Рубли конвертации не требуют — запрос не выполняется."""
+    assert get_transaction_amount_in_rub(_transaction("5000", "RUB")) == 5000.0
 
 
-@patch("src.external_api.requests.get", side_effect=requests.RequestException("fail"))
-def test_api_error_returns_zero(mock_get):
-    assert get_transaction_amount_in_rub(make_transaction("USD")) == 0.0
+def test_unknown_currency_no_api_call() -> None:
+    """Незнакомая валюта — 0.0 и ни одного запроса к API."""
+    with mock.patch("src.external_api.requests.get") as mock_get:
+        assert get_transaction_amount_in_rub(_transaction("100", "GBP")) == 0.0
+    mock_get.assert_not_called()
 
 
-@patch("src.external_api.requests.get")
-def test_bad_payload_returns_zero(mock_get):
-    mock_get.return_value = make_response({"unexpected": "key"})
-    assert get_transaction_amount_in_rub(make_transaction("USD")) == 0.0
+def test_no_api_key() -> None:
+    """Отсутствие ключа API — 0.0 без запроса."""
+    with mock.patch.dict(os.environ, {}, clear=True):
+        with mock.patch("src.external_api.requests.get") as mock_get:
+            assert get_transaction_amount_in_rub(_transaction("100", "USD")) == 0.0
+    mock_get.assert_not_called()
 
 
-def test_unknown_currency():
-    assert get_transaction_amount_in_rub(make_transaction("GBP")) == 0.0
+def test_api_error_returns_zero() -> None:
+    """Ошибка сети или некорректный ответ API — 0.0, а не исключение."""
+    with mock.patch.dict(os.environ, {"API_KEY": "test_key"}):
+        with mock.patch("src.external_api.requests.get", side_effect=ConnectionError):
+            assert get_transaction_amount_in_rub(_transaction("100", "USD")) == 0.0
 
-
-def test_missing_fields():
-    assert get_transaction_amount_in_rub({}) == 0.0
+        response = mock.Mock()
+        response.raise_for_status.side_effect = Exception
+        with mock.patch("src.external_api.requests.get", return_value=response):
+            assert get_transaction_amount_in_rub(_transaction("100", "USD")) == 0.0
