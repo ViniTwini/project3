@@ -10,10 +10,11 @@ def filter_by_state(items: list[dict[str, Any]], state: str = "EXECUTED") -> lis
     State - параметр отбора
     Result - обновленный список словарей,отобранных по заданному параметру
     """
+    target = str(state).upper()
     result = []  # создаем пустой список
     for item in items:
         current_state = item.get("state")  # получаем значение state
-        if current_state == state:  # сравниваем значение с требованием
+        if str(current_state).upper() == target:  # сравниваем значение с требованием
             result.append(item)
     return result
 

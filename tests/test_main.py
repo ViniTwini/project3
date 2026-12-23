@@ -6,12 +6,9 @@ import pytest
 from src.main import (
     apply_filters,
     ask_yes_no,
-    format_date,
     get_amount_info,
     get_status,
-    load_transactions,
     main,
-    mask_number,
     print_transactions,
 )
 
@@ -66,75 +63,17 @@ def json_file(tmp_path: Any, transactions: list[dict[str, Any]]) -> str:
     return str(file_path)
 
 
-def test_load_transactions_json(json_file: str, transactions: list[dict[str, Any]]) -> None:
-    assert load_transactions(json_file) == transactions
-
-
-def test_load_transactions_csv(tmp_path: Any) -> None:
+@pytest.fixture
+def csv_file(tmp_path: Any) -> str:
+    """CSV-файл курса: кодировка cp1251, разделитель ';', поле currency_name."""
     file_path = tmp_path / "operations.csv"
-    file_path.write_text(
-        "id,description,amount\n1,Перевод,100\n2,Вклад,200\n",
-        encoding="utf-8",
+    content = (
+        "id;state;date;amount;currency_name;from;to;description\n"
+        "1;EXECUTED;2019-12-08T11:46:05;40542;RUB;"
+        "Счет 64686473648512345432;Счет 6468647364851234321;Открытие вклада\n"
     )
-    result = load_transactions(str(file_path))
-    assert result == [
-        {"id": "1", "description": "Перевод", "amount": "100"},
-        {"id": "2", "description": "Вклад", "amount": "200"},
-    ]
-
-
-def test_load_transactions_xlsx(tmp_path: Any) -> None:
-    from openpyxl import Workbook
-
-    workbook = Workbook()
-    sheet = workbook.active
-    sheet.append(["id", "description", "amount"])
-    sheet.append([1, "Перевод", 100])
-    file_path = str(tmp_path / "operations.xlsx")
-    workbook.save(file_path)
-    assert load_transactions(file_path) == [{"id": 1, "description": "Перевод", "amount": 100}]
-
-
-def test_load_transactions_unknown_format(tmp_path: Any) -> None:
-    with pytest.raises(ValueError, match="Неизвестный формат файла"):
-        load_transactions(str(tmp_path / "operations.txt"))
-
-
-@pytest.mark.parametrize(
-    "value, expected",
-    [
-        ("Счет 6468647364851234321", "Счет **4321"),
-        ("Счёт 6468647364851234321", "Счёт **4321"),
-        ("MasterCard 7771273687372737", "MasterCard 7771 27** **** 2737"),
-        ("Visa Platinum 1293387364859203", "Visa Platinum 1293 38** **** 9203"),
-    ],
-)
-def test_mask_number(value: str, expected: str) -> None:
-    assert mask_number(value) == expected
-
-
-@pytest.mark.parametrize(
-    "value",
-    [
-        "Без номера",
-        "Счет 123",      # меньше 4 цифр — защитная ветка
-        "Счет abc",      # нет цифр вообще
-    ],
-)
-def test_mask_number_invalid_returns_original(value: str) -> None:
-    assert mask_number(value) == value
-
-
-@pytest.mark.parametrize(
-    "value, expected",
-    [
-        ("2019-12-08T11:46:05.834465", "08.12.2019"),
-        ("2019-12-08T11:46:05.834465Z", "08.12.2019"),
-        ("не дата", "не дата"),
-    ],
-)
-def test_format_date(value: str, expected: str) -> None:
-    assert format_date(value) == expected
+    file_path.write_bytes(content.encode("cp1251"))
+    return str(file_path)
 
 
 def test_get_amount_info_nested() -> None:
@@ -145,6 +84,12 @@ def test_get_amount_info_nested() -> None:
 def test_get_amount_info_flat() -> None:
     transaction = {"amount": "130.00", "currency_code": "USD"}
     assert get_amount_info(transaction) == ("130.00", "USD")
+
+
+def test_get_amount_info_currency_name() -> None:
+    """Поле currency_name используется в CSV/XLSX-файлах курса."""
+    transaction = {"amount": "8390", "currency_name": "RUB"}
+    assert get_amount_info(transaction) == ("8390", "RUB")
 
 
 def test_get_status_valid(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -217,12 +162,31 @@ def test_print_transactions_without_from(
     assert out.count("Сумма") == 1
 
 
+def test_print_transactions_invalid_requisites_not_crash(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Виджет бросает ValueError — программа выводит строку без изменений."""
+    transaction = {
+        "id": 6,
+        "date": "2019-01-01T00:00:00",
+        "description": "Перевод",
+        "from": "бракованные данные",
+        "to": "Счет 6468647364851234321",
+        "amount": "100.00",
+        "currency_code": "RUB",
+    }
+    print_transactions([transaction])
+    out = capsys.readouterr().out
+    assert "бракованные данные" in out
+    assert "Счет **4321" in out
+
+
 def test_apply_filters_rubles_only(
     monkeypatch: pytest.MonkeyPatch, transactions: list[dict[str, Any]]
 ) -> None:
     answers = iter(["нет", "да", "нет"])  # сортировка, рублевые, поиск
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
-    result = apply_filters(transactions, filter_mode="all")
+    result = apply_filters(transactions)
     assert [item["id"] for item in result] == [1, 3]
 
 
@@ -231,7 +195,7 @@ def test_apply_filters_search_word(
 ) -> None:
     answers = iter(["нет", "нет", "да", "вклад"])  # сортировка, рублевые, поиск, слово
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
-    result = apply_filters(transactions, filter_mode="all")
+    result = apply_filters(transactions)
     assert [item["id"] for item in result] == [1]
 
 
@@ -240,16 +204,15 @@ def test_apply_filters_sort_descending(
 ) -> None:
     answers = iter(["да", "по убыванию", "нет", "нет"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
-    result = apply_filters(transactions, filter_mode="all")
+    result = apply_filters(transactions)
     assert [item["id"] for item in result] == [3, 2, 1]
 
 
-def test_main_full_scenario(
+def test_main_full_scenario_json(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
     json_file: str,
 ) -> None:
-    # выбор формата, путь к файлу, статус, сортировка, рублевые, поиск
     answers = iter(["1", json_file, "EXECUTED", "нет", "да", "нет"])
     monkeypatch.setattr("builtins.input", lambda _: next(answers))
     main()
@@ -260,6 +223,23 @@ def test_main_full_scenario(
     assert "Всего банковских операций в выборке: 1" in out
     assert "Открытие вклада" in out
     assert "Счет **5432" in out
+
+
+def test_main_csv_scenario(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    csv_file: str,
+) -> None:
+    """Сквозной сценарий для CSV: cp1251, разделитель ';', lowercase-статус."""
+    answers = iter(["2", csv_file, "executed", "нет", "нет", "нет"])
+    monkeypatch.setattr("builtins.input", lambda _: next(answers))
+    main()
+    out = capsys.readouterr().out
+    assert "Для обработки выбран CSV-файл." in out
+    assert "Всего банковских операций в выборке: 1" in out
+    assert "08.12.2019 Открытие вклада" in out
+    assert "Счет **5432" in out
+    assert "Сумма: 40542 RUB" in out
 
 
 def test_main_no_transactions_found(
