@@ -1,21 +1,16 @@
 import os
-from typing import Any, Dict
-from dotenv import load_dotenv
+from typing import Any
 
 import requests
+from dotenv import load_dotenv
 
-load_dotenv('.env')
-
-API_KEY = os.getenv('API_KEY')
-
+load_dotenv()
 
 API_URL = "https://api.apilayer.com/exchangerates_data/latest"
 
 
-def get_transaction_amount_in_rub(transaction: Dict[str, Any]) -> float:
-    """
-    Возвращает сумму транзакции в рублях.
-    """
+def get_transaction_amount_in_rub(transaction: dict[str, Any]) -> float:
+    """Возвращает сумму транзакции в рублях."""
     try:
         amount = float(transaction["operationAmount"]["amount"])
         currency = transaction["operationAmount"]["currency"]["code"]
@@ -36,7 +31,7 @@ def get_transaction_amount_in_rub(transaction: Dict[str, Any]) -> float:
         response = requests.get(API_URL, params=payload, headers={"apikey": api_key}, timeout=10)
         response.raise_for_status()
         rate = float(response.json()["rates"]["RUB"])
-    except (requests.RequestException, KeyError, ValueError):
+    except Exception:  # любая ошибка сети или ответа API — возвращаем 0.0
         return 0.0
 
     return round(amount * rate, 2)

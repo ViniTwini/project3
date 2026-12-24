@@ -17,7 +17,7 @@ def mask_account_card(card_info: str) -> str:
 
     if len(number) == 16 and number.isdigit():  # карта
         return f"{label} {get_mask_card_number(number)}"
-    if len(number) == 20 and number.isdigit():  # счёт
+    if number.isdigit() and len(number) >= 4:  # счёт: от 4 цифр и больше
         return f"{label} {get_mask_account(number)}"
 
     raise ValueError(f"Не удалось распознать номер: {number}")

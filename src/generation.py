@@ -6,10 +6,10 @@ def filter_by_currency(transactions: List[Dict[str, Any]], currency: str) -> Ite
     return filter(lambda t: t.get("operationAmount", {}).get("currency", {}).get("name") == currency, transactions)
 
 
-def transaction_descriptions(transactions: List[Dict[str, Any]]) -> Iterator[str]:
-    '''Генератор для возвращения каждой операции по очереди'''
+def transaction_descriptions(transactions: list[dict[str, Any]]) -> Iterator[str]:
+    """Генератор, который по очереди выдаёт описания операций."""
     for transaction in transactions:
-        yield transaction["description"]
+        yield transaction.get("description", "")
 
 
 def card_number_generator(start: int, end: int) -> Iterator[str]:

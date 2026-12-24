@@ -33,10 +33,8 @@ def get_transactions(filepath: str) -> list[dict[str, Any]]:
 def get_transactions_csv(filepath: str) -> list[dict[str, Any]]:
     """
     Читает CSV-файл и возвращает список словарей с транзакциями.
-    Файл курса сохранён в кодировке cp1251 с разделителем ";".
-    Пробуем cp1251, затем utf-8 — на случай пересохранённого файла.
     """
-    for encoding in ("cp1251", "utf-8"):
+    for encoding in ("utf-8", "cp1251"):
         try:
             with open(filepath, encoding=encoding, newline="") as csv_file:
                 reader = csv.DictReader(csv_file, delimiter=";")
@@ -44,9 +42,9 @@ def get_transactions_csv(filepath: str) -> list[dict[str, Any]]:
         except UnicodeDecodeError:
             continue
         except (FileNotFoundError, OSError) as ex:
-            logger.error("Ошибка при чтении файла %s: %s", filepath, ex)
+            logger.error("Ошибка при чтения файла %s: %s", filepath, ex)
             return []
-        logger.info("Файл %s успешно открыт и обработан", filepath)
+        logger.info("Файл %s успешно открыт и обработан (кодировка %s)", filepath, encoding)
         return rows
     logger.error("Не удалось прочитать файл %s: неизвестная кодировка", filepath)
     return []
@@ -55,18 +53,20 @@ def get_transactions_csv(filepath: str) -> list[dict[str, Any]]:
 def get_transactions_excel(filepath: str) -> list[dict[str, Any]]:
     """
     Читает XLSX-файл и возвращает список словарей с транзакциями.
-    Первая строка листа считается заголовками столбцов.
     """
     try:
         workbook = load_workbook(filename=filepath, read_only=True, data_only=True)
     except (FileNotFoundError, OSError) as ex:
         logger.error("Ошибка при чтении файла %s: %s", filepath, ex)
         return []
-    sheet = workbook.active
-    if sheet is None:
-        return []
-    rows = sheet.iter_rows(values_only=True)
-    headers = next(rows, ())
-    result = [dict(zip(headers, row)) for row in rows]
+    try:
+        sheet = workbook.active
+        if sheet is None:
+            return []
+        rows = sheet.iter_rows(values_only=True)
+        headers = next(rows, ())
+        result = [dict(zip(headers, row)) for row in rows]
+    finally:
+        workbook.close()  # read_only-книга держит файл — закрываем явно
     logger.info("Файл %s успешно открыт и обработан", filepath)
     return result

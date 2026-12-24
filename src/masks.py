@@ -1,4 +1,4 @@
-from logger_masks import logger
+from src.logger_masks import logger
 
 
 def get_mask_card_number(number_card: str) -> str:

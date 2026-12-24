@@ -36,11 +36,12 @@ def get_status() -> str:
     print("Введите статус, по которому необходимо выполнить фильтрацию.")
     print("Доступные для фильтровки статусы: EXECUTED, CANCELED, PENDING")
     while True:
-        status = input("Пользователь: ").strip().upper()
+        raw = input("Пользователь: ").strip()
+        status = raw.upper()
         if status in VALID_STATUSES:
             print(f'Операции отфильтрованы по статусу "{status}"')
             return status
-        print(f'Статус операции "{status}" недоступен.')
+        print(f'Статус операции "{raw}" недоступен.')
 
 
 def ask_yes_no(question: str) -> bool:
@@ -92,7 +93,7 @@ def apply_filters(transactions: list[dict[str, Any]]) -> list[dict[str, Any]]:
         order = input(
             "Отсортировать по возрастанию или по убыванию?\nПользователь: "
         ).strip().lower()
-        result = sort_by_date(result, reverse=order != "по возрастанию")
+        result = sort_by_date(result, reverse=order != "по убыванию")
 
     if ask_yes_no("Выводить только рублевые транзакции?"):
         result = [
