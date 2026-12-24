@@ -1,4 +1,5 @@
 from datetime import datetime
+
 from src.masks import get_mask_account, get_mask_card_number
 
 
@@ -35,7 +36,3 @@ def get_date(date_string: str) -> str:
             continue
 
     raise ValueError(f"Не удалось распознать дату: {date_string}")
-
-
-print(mask_account_card("Счет 64686473678894779589"))
-print(get_date("2024-03-11T02:26:18.671407"))
