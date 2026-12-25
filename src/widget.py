@@ -28,11 +28,10 @@ def get_date(date_string: str) -> str:
     if not isinstance(date_string, str) or not date_string:
         raise ValueError("Некорректная дата")
 
-    for fmt in ("%Y-%m-%dT%H:%M:%S.%f", "%Y-%m-%dT%H:%M:%S"):
-        try:
-            dt = datetime.strptime(date_string, fmt)
-            return dt.strftime("%d.%m.%Y")
-        except ValueError:
-            continue
+    try:
+        dt = datetime.fromisoformat(date_string.strip())
+        return dt.strftime("%d.%m.%Y")
+    except ValueError:
+        pass
 
     raise ValueError(f"Не удалось распознать дату: {date_string}")
