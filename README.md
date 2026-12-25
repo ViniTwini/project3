@@ -6,7 +6,7 @@
 ## Установка:
 1. Клонируйте репозиторий:
 ```
-https://github.com/JinNazlo619/project3.git
+https://github.com/ViniTwini/project3
 ```
 
 ## Использование:
